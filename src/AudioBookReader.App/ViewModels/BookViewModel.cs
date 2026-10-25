@@ -651,7 +651,7 @@ public partial class BookViewModel(
 
             if (!go) return;
 
-            playback.SeekTo(at);
+            Seek(at);
             PositionMs = at;
             await database.SaveReadingStateAsync(BookId, at, speed: playback.Speed);
         }
@@ -796,10 +796,23 @@ public partial class BookViewModel(
     }
 
     [RelayCommand]
-    private void Back() => playback.Nudge(-10_000);
+    private void Back() => Nudge(-10_000);
 
     [RelayCommand]
-    private void Forward() => playback.Nudge(10_000);
+    private void Forward() => Nudge(10_000);
+
+    /// <summary>Moves the voice from the player, which makes it newer than the page last read.</summary>
+    private void Seek(long positionMs)
+    {
+        playback.SeekTo(positionMs);
+        ReadingPlace.VoiceMoved(BookId);
+    }
+
+    private void Nudge(long deltaMs)
+    {
+        playback.Nudge(deltaMs);
+        ReadingPlace.VoiceMoved(BookId);
+    }
 
     /// <summary>Where each chapter begins, for the controls outside the app to step between.</summary>
     private long[] ChapterStarts() =>
@@ -819,7 +832,7 @@ public partial class BookViewModel(
             : _chapters.LastOrDefault(c => c.Index < current.Index) ?? current;
 
         // Restarting the chapter you are in is asked for by name; only moving to another resumes.
-        if (target.Index == current.Index) playback.SeekTo(target.StartMs ?? 0);
+        if (target.Index == current.Index) Seek(target.StartMs ?? 0);
         else GoToChapter(target);
     }
 
@@ -830,7 +843,7 @@ public partial class BookViewModel(
 
         var next = _chapters.FirstOrDefault(c => c.Index > current.Index);
 
-        if (next is null) playback.SeekTo(DurationMs);
+        if (next is null) Seek(DurationMs);
         else GoToChapter(next);
     }
 
@@ -857,7 +870,7 @@ public partial class BookViewModel(
         }
 
         var resume = ChapterPositions.Enter(ChapterPositions.Audio, BookId, target.Index);
-        playback.SeekTo(resume ?? target.StartMs ?? 0);
+        Seek(resume ?? target.StartMs ?? 0);
     }
 
     [RelayCommand]
@@ -877,7 +890,7 @@ public partial class BookViewModel(
         if (row?.Chapter.StartMs is not { } start) return;
 
         // Picking the chapter already playing means its start; picking another resumes it.
-        if (CurrentChapter()?.Index == row.Chapter.Index) playback.SeekTo(start);
+        if (CurrentChapter()?.Index == row.Chapter.Index) Seek(start);
         else GoToChapter(row.Chapter);
 
         // The list covers the player while it is open, and having picked a chapter the user wants
@@ -890,7 +903,7 @@ public partial class BookViewModel(
     private void SeekToFraction(double fraction)
     {
         var start = _currentChapter?.StartMs ?? 0;
-        playback.SeekTo(start + (long)(Math.Clamp(fraction, 0, 1) * ChapterDurationMs));
+        Seek(start + (long)(Math.Clamp(fraction, 0, 1) * ChapterDurationMs));
     }
 
     // ---- Sleep timer ----

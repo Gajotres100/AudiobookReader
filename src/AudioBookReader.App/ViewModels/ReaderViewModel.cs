@@ -505,7 +505,7 @@ public partial class ReaderViewModel(
     private double OnePage => Math.Max(CharsPerPage, 1_000) * 1.1;
 
     /// <summary>Whether the page was saved after the voice — read on in silence since listening stopped.</summary>
-    private string PageNewerKey => $"reader.pageNewer.{BookId}";
+    private string PageNewerKey => ReadingPlace.PageNewerKey(BookId);
 
     private int _savedTopSentence = -1;
 

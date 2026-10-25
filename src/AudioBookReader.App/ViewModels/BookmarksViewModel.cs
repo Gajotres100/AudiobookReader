@@ -209,7 +209,11 @@ public partial class BookmarksViewModel(
             return;
         }
 
-        if (row.Bookmark.PositionMs is { } at && playback.BookId == BookId) playback.SeekTo(at);
+        if (row.Bookmark.PositionMs is { } at && playback.BookId == BookId)
+        {
+            playback.SeekTo(at);
+            ReadingPlace.VoiceMoved(BookId);
+        }
 
         await Shell.Current.GoToAsync("..");
     }

@@ -569,6 +569,9 @@ public sealed class PlaybackService
             try
             {
                 await database.SaveReadingStateAsync(bookId, audioPositionMs: positionMs, speed: speed);
+
+                // Heard after whatever page was last saved, wherever it was heard from.
+                ReadingPlace.VoiceMoved(bookId);
             }
             catch (Exception ex)
             {
