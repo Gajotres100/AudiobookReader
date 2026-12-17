@@ -454,7 +454,8 @@ public partial class ReaderViewModel(
         {
             if (_text is null) return "";
 
-            var pages = PageCount > 1 ? string.Format(Strings.Reader_PageOf, PageNumber, PageCount) : "";
+            var (page, count) = ChapterPages() ?? (PageNumber, PageCount);
+            var pages = count > 1 ? string.Format(Strings.Reader_PageOf, page, count) : "";
 
             if (BookPages() is { } book)
             {
@@ -486,10 +487,11 @@ public partial class ReaderViewModel(
 
     public void OnPagesReported(int page, int count, int topSentence)
     {
+        // First: the page figure is counted from it when a document holds several chapters.
+        _topSentence = topSentence;
+
         PageNumber = page;
         PageCount = count;
-
-        _topSentence = topSentence;
         CurrentChapterTitle = ChapterTitleAtSentence(topSentence);
 
         LearnPageSize();
@@ -558,6 +560,38 @@ public partial class ReaderViewModel(
     /// from this document rather than from the top of the book, so turning a page moves the figure
     /// by exactly one instead of by whatever the estimate rounds to.
     /// </summary>
+    /// <summary>
+    /// The page within the chapter being read, when the document on screen holds more than that
+    /// chapter — or null when the chapter is the document, and the document's own figure is it.
+    ///
+    /// Books converted with Calibre often put a third of the book in each file, with the chapters as
+    /// anchors inside it: the footer then read "chapter 33 · page 434 of 435", the pages of a file
+    /// thirty-five chapters long. Counted at the density this document showed, like the book's.
+    /// </summary>
+    private (int Page, int Count)? ChapterPages()
+    {
+        if (_text is null || PageCount < 1 || SpineIndex < 0 || SpineIndex >= _text.Spine.Count) return null;
+        if (_topSentence < 0 || _topSentence >= _text.Sentences.Count || _readerChapters.Count == 0) return null;
+
+        var document = _text.Spine[SpineIndex];
+        var perPage = (document.TextEnd - document.TextStart) / (double)PageCount;
+        if (perPage <= 0) return null;
+
+        var top = _text.Sentences[_topSentence].Start;
+        var chapter = ChapterIndexAtChar(top);
+
+        var from = Math.Max(_readerChapters[chapter].TextStart ?? document.TextStart, document.TextStart);
+        var to = Math.Min(ChapterTextEnd(chapter), document.TextEnd);
+
+        // The chapter is the document, give or take a page: its own figure is exact.
+        if (from <= document.TextStart + perPage && to >= document.TextEnd - perPage) return null;
+
+        var count = Math.Max(1, (int)Math.Ceiling((to - from) / perPage));
+        var page = Math.Clamp((int)((top - from) / perPage) + 1, 1, count);
+
+        return (page, count);
+    }
+
     private (int Page, int Count)? BookPages()
     {
         if (_text is null || SpineIndex < 0 || SpineIndex >= _text.Spine.Count || PageCount < 1) return null;
@@ -1107,8 +1141,11 @@ public partial class ReaderViewModel(
 
         if (_readerChapters.Count == 0) return;
 
-        // Numbered so that chapters sharing a title stay distinguishable in the list.
-        var labels = _readerChapters.Select((c, i) => $"{i + 1}. {c.Title}").ToArray();
+        // Numbered so that chapters sharing a title stay distinguishable in the list — unless the
+        // title is numbered already, which made "1. 1.Ruh-roh".
+        var labels = _readerChapters
+            .Select((c, i) => ChapterMatch.NumberOf(c.Title) is not null ? c.Title : $"{i + 1}. {c.Title}")
+            .ToArray();
 
         var choice = await Dialogs.ChooseAsync(
             Strings.Chapter_Pick, Strings.Common_Cancel, null, labels);
@@ -1552,6 +1589,21 @@ public partial class ReaderViewModel(
 
         if (_text is not { PlainText.Length: > 0 } text || _book!.DurationMs <= 0) return 0;
 
+        var proportional = (long)(_book.DurationMs * (textStart / (double)text.PlainText.Length));
+
+        // The audiobook's chapter of the same number, when both sides number them: "33. Spreading
+        // out" is "Chapter 33: Spreading Out". Ahead of the nearest mark below, which is as likely
+        // the neighbouring chapter — a jump to thirty-three played thirty-four. Believed only near
+        // where the proportion puts it: two numberings that merely collide are far apart.
+        if (chapterIndex >= 0 && chapterIndex < _readerChapters.Count
+            && ChapterMatch.Find(_readerChapters[chapterIndex].Title, chapters) is { StartMs: { } numbered }
+            && Math.Abs(numbered - proportional) <= _book.DurationMs / 10)
+        {
+            // A place part way into the chapter keeps its distance from the chapter's start.
+            var into = textStart - (_readerChapters[chapterIndex].TextStart ?? textStart);
+            return numbered + (long)(_book.DurationMs * (Math.Max(into, 0) / (double)text.PlainText.Length));
+        }
+
         // Otherwise place it by proportion — and then put it on the nearest chapter mark, if one is
         // near enough to be the same chapter.
         //
@@ -1560,7 +1612,6 @@ public partial class ReaderViewModel(
         // exact match above is skipped, and a raw proportion lands wherever the arithmetic falls —
         // minutes from any boundary. Snapping recovers the thing actually asked for, which is the
         // start of a chapter, without needing the two sides to agree on how many there are.
-        var proportional = (long)(_book.DurationMs * (textStart / (double)text.PlainText.Length));
 
         var nearest = chapters
             .Where(c => c.StartMs is not null)
