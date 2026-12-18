@@ -185,4 +185,56 @@ public class BookSyncTests
         Assert.Equal(1, sync.ChapterAt(99 * ChapterMs)?.Index);
         Assert.Equal(1, sync.ChapterAtChar(99_999)?.Index);
     }
+    // ---- Synced on the fly: chapters that do not know their text ----
+
+    private static List<Chapter> AudioOnlyChapters() =>
+    [
+        new() { Index = 0, Title = "One", StartMs = 0, EndMs = ChapterMs },
+        new() { Index = 1, Title = "Two", StartMs = ChapterMs, EndMs = 2 * ChapterMs },
+    ];
+
+    private static void AssertNear(long expected, long actual) =>
+        Assert.InRange(actual, expected - 1000, expected + 1000);
+
+    [Fact]
+    public void A_book_synced_on_the_fly_still_times_its_sentences()
+    {
+        // Only aligning in advance writes text ranges onto the chapters; without them no sentence
+        // had a time, and the text jumped a screen at a time instead of gliding with the voice.
+        var sync = new BookSync(BuildText(), BuildMap(), AudioOnlyChapters());
+
+        AssertNear(ChapterMs / 2, sync.AudioPositionAtChar(Midpoint / 2)!.Value);
+        AssertNear(ChapterMs + ChapterMs / 2,
+            sync.AudioPositionAtChar(Midpoint + (Prose.Length - Midpoint) / 2)!.Value);
+
+        var first = sync.AudioPositionAtSentence(0)!.Value;
+        var second = sync.AudioPositionAtSentence(1)!.Value;
+        Assert.True(second > first);
+    }
+
+    [Fact]
+    public void A_chapter_guessing_back_into_the_one_before_does_not_take_its_text()
+    {
+        // Chapter two's first guess reaches back into chapter one, the way a fresh chapter is
+        // seeded before anything in it has been heard; chapter one measured that passage.
+        var map = new SyncMap();
+        map.SetChapter(ChapterSyncMap.FromAnchors(0,
+            [new Anchor(0, 0, 1f), new Anchor(ChapterMs / 2, Midpoint / 2, 1f), new Anchor(ChapterMs, Midpoint, 1f)]));
+        map.SetChapter(ChapterSyncMap.FromAnchors(1,
+            [new Anchor(ChapterMs, 2, 0.5f), new Anchor(2 * ChapterMs, Prose.Length, 1f)]));
+
+        var sync = new BookSync(BuildText(), map, AudioOnlyChapters());
+
+        AssertNear(ChapterMs / 2, sync.AudioPositionAtChar(Midpoint / 2)!.Value);
+        Assert.True(sync.AudioPositionAtChar(Midpoint + 5)!.Value >= ChapterMs);
+    }
+
+    [Fact]
+    public void Text_nobody_has_measured_still_has_no_time()
+    {
+        var sync = new BookSync(BuildText(), BuildMap(alignSecondChapter: false), AudioOnlyChapters());
+
+        Assert.NotNull(sync.AudioPositionAtChar(10));
+        Assert.Null(sync.AudioPositionAtChar(Midpoint + 10));
+    }
 }

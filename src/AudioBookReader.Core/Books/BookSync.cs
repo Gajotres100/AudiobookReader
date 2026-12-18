@@ -107,8 +107,11 @@ public class BookSync(BookText text, SyncMap map, IReadOnlyList<Chapter> chapter
     /// </summary>
     public long? AudioPositionAtChar(int charOffset)
     {
-        if (ChapterAtChar(charOffset) is not { } chapter) return null;
-        if (map.ForChapter(chapter.Index) is not { } chapterMap) return null;
+        var chapterMap = ChapterAtChar(charOffset) is { } chapter
+            ? map.ForChapter(chapter.Index)
+            : MeasuredChapterAtChar(charOffset);
+
+        if (chapterMap is null) return null;
 
         // The same refusal <see cref="CharOffsetAt"/> makes, and for a worse symptom. Outside the
         // anchored range the map clamps and still reports success, so asking where chapter two is
@@ -118,6 +121,44 @@ public class BookSync(BookText text, SyncMap map, IReadOnlyList<Chapter> chapter
         if (!chapterMap.CoversChar(charOffset)) return null;
 
         return chapterMap.TryGetAudioMs(charOffset, out var at) ? at : null;
+    }
+
+    /// <summary>
+    /// The chapter map that measured this place in the text, for a book whose chapters do not know
+    /// their text yet.
+    ///
+    /// Only aligning in advance, or adopting another device's alignment, writes where each chapter
+    /// sits in the text. Syncing on the fly never does, so every question from the text side found
+    /// no chapter: no sentence had a duration, the text stood still and then jumped a screenful
+    /// instead of gliding, and a tapped sentence could not be heard. The map itself knows — each
+    /// chapter's anchors say which text it measured. Where two overlap, as a chapter's first guess
+    /// can reach back into the one before, the one with a real measurement nearest before the
+    /// place is the one that heard it.
+    /// </summary>
+    private ChapterSyncMap? MeasuredChapterAtChar(int charOffset)
+    {
+        ChapterSyncMap? best = null;
+        var bestAt = -1;
+
+        foreach (var chapterMap in map.Chapters)
+        {
+            if (!chapterMap.CoversChar(charOffset)) continue;
+
+            var at = -1;
+            foreach (var anchor in chapterMap.Anchors)
+            {
+                if (anchor.CharOffset > charOffset) break;
+                if (anchor.Confidence > ChapterSyncMap.BoundaryConfidence) at = anchor.CharOffset;
+            }
+
+            if (at > bestAt)
+            {
+                best = chapterMap;
+                bestAt = at;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>
