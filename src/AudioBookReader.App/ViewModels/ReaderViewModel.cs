@@ -820,7 +820,11 @@ public partial class ReaderViewModel(
             Lap("db");
 
             var extracted = await extractors.ExtractAsync(_book.EbookPath);
-            _text = extracted.Text;
+
+            // One document per chapter, also where a converter put many in one file — see ChapterSplit.
+            // Off the UI thread: cutting a large file takes a moment, though only the first time.
+            _text = await Task.Run(() => ChapterSplit.ForReading(extracted.Text, extracted.Chapters.Select(c => c.TextStart ?? -1)));
+            _splitDocuments = !ReferenceEquals(_text, extracted.Text);
 
             Lap("text");
 
@@ -1518,7 +1522,12 @@ public partial class ReaderViewModel(
     /// <summary>The document the narration is in, which is what a remembered position is filed under.</summary>
     private int _narrationDocument = -1;
 
-    private string PositionKey(int documentIndex) => $"reader.at3.{BookId}.{documentIndex}";
+    // Documents cut by chapter are numbered differently from the book's files, and a place remembered
+    // for a file must not be read back for whichever chapter now has its number.
+    private string PositionKey(int documentIndex) => $"reader.at3.{BookId}.{(_splitDocuments ? "c" : "")}{documentIndex}";
+
+    /// <summary>Whether the documents shown are the book's files cut at its chapters.</summary>
+    private bool _splitDocuments;
 
     /// <summary>
     /// Notes where the narration had reached in the document now being left, so coming back to it
