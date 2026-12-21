@@ -3,6 +3,7 @@
     x:Class="AudioBookReader.App.Views.DownloadDestinationPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     Shell.NavBarIsVisible="False"
     Title="{x:Static s:Strings.Server_WhereToSave}">
@@ -35,11 +36,12 @@
 
                     <Grid ColumnDefinitions="42,*" ColumnSpacing="12">
 
-                        <Label
+                        <Image
                             Grid.Column="0"
-                            FontSize="28"
-                            Text="📁"
-                            VerticalOptions="Start" />
+                            HeightRequest="32"
+                            ui:Icon.Name="folder"
+                            VerticalOptions="Start"
+                            WidthRequest="32" />
 
                         <VerticalStackLayout Grid.Column="1" Spacing="5">
                             <Label
@@ -67,11 +69,12 @@
 
                     <Grid ColumnDefinitions="42,*" ColumnSpacing="12">
 
-                        <Label
+                        <Image
                             Grid.Column="0"
-                            FontSize="28"
-                            Text="🔒"
-                            VerticalOptions="Start" />
+                            HeightRequest="32"
+                            ui:Icon.Name="lock"
+                            VerticalOptions="Start"
+                            WidthRequest="32" />
 
                         <VerticalStackLayout Grid.Column="1" Spacing="5">
                             <Label

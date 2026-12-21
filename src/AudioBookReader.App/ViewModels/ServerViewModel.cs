@@ -42,6 +42,10 @@ public class ServerBookRow(ServerBook book, string coverUrl)
             ? $"{TimeSpan.FromSeconds(book.DurationSeconds):h\\:mm}"
             : "";
 
+    public bool HasAudio { get; } = book.HasAudio;
+
+    public bool HasEbook { get; } = book.HasEbook;
+
     public bool CanImport { get; } = book.AudioFileCount <= 1 && (book.HasAudio || book.HasEbook);
 }
 
@@ -294,6 +298,7 @@ public partial class ServerViewModel(ServerConnections servers) : ObservableObje
         Shelves.Clear();
         Libraries.Clear();
         SelectedLibrary = null;
+        _books = [];
     }
 
     [RelayCommand]
@@ -356,12 +361,53 @@ public partial class ServerViewModel(ServerConnections servers) : ObservableObje
 
         AppLog.Info($"server: {books.Count} books in '{library.Name}'");
 
-        foreach (var shelf in Arrange(books)) Shelves.Add(shelf);
-
-        Status = books.Count == 0
-            ? string.Format(Strings.Server_LibraryEmpty, library.Name)
-            : string.Format(Strings.Server_BooksInLibrary, books.Count, library.Name);
+        _books = books;
+        ShowShelves();
     });
+
+    /// <summary>Everything in the library on screen, kept so a search narrows it without asking the server again.</summary>
+    private IReadOnlyList<ServerBook> _books = [];
+
+    /// <summary>What to look for on the shelves; empty shows them all.</summary>
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = "";
+
+    private CancellationTokenSource? _typing;
+
+    /// <summary>
+    /// Narrows the shelves as the words are typed — after a breath, so a word typed quickly does not
+    /// rebuild every row of covers once per letter.
+    /// </summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        _typing?.Cancel();
+        var typing = _typing = new CancellationTokenSource();
+
+        _ = Task.Delay(ServerBookSearch.IsEmpty(value) ? 0 : 250, typing.Token).ContinueWith(
+            t => { if (!t.IsCanceled) MainThread.BeginInvokeOnMainThread(ShowShelves); },
+            TaskScheduler.Default);
+    }
+
+    /// <summary>The shelves for what is loaded, narrowed to the search when there is one.</summary>
+    private void ShowShelves()
+    {
+        if (SelectedLibrary is not { } library) return;
+
+        var query = SearchText;
+        var searching = !ServerBookSearch.IsEmpty(query);
+        var books = searching ? _books.Where(b => ServerBookSearch.Matches(b, query)).ToList() : _books;
+
+        Shelves.Clear();
+        foreach (var shelf in Arrange(books, withNewest: !searching)) Shelves.Add(shelf);
+
+        Status = searching
+            ? books.Count == 0
+                ? string.Format(Strings.Server_SearchNone, query.Trim())
+                : string.Format(Strings.Server_SearchFound, books.Count, query.Trim())
+            : books.Count == 0
+                ? string.Format(Strings.Server_LibraryEmpty, library.Name)
+                : string.Format(Strings.Server_BooksInLibrary, books.Count, library.Name);
+    }
 
     private ServerBookRow Row(ServerBook book) => new(book, server.CoverUrl(book.Id));
 
@@ -373,14 +419,18 @@ public partial class ServerViewModel(ServerConnections servers) : ObservableObje
     /// you have to think about. Books in no series go last under one heading rather than each
     /// becoming a shelf of one.
     /// </summary>
-    private IEnumerable<Shelf> Arrange(IReadOnlyList<ServerBook> books)
+    /// <remarks>
+    /// The newest arrivals are left out of a search: every match would otherwise be shown twice,
+    /// once there and once on its own shelf.
+    /// </remarks>
+    private IEnumerable<Shelf> Arrange(IReadOnlyList<ServerBook> books, bool withNewest = true)
     {
-        var newest = books
+        List<ServerBookRow> newest = !withNewest ? [] : [.. books
             .Where(b => b.AddedAt is not null)
             .OrderByDescending(b => b.AddedAt)
             .Take(RecentCount)
             .Select(Row)
-            .ToList();
+            ];
 
         if (newest.Count > 0) yield return new Shelf(Strings.Server_RecentlyAdded, newest);
 

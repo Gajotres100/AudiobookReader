@@ -3,6 +3,7 @@
     x:Class="AudioBookReader.App.Views.SettingsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     xmlns:vm="clr-namespace:AudioBookReader.App.ViewModels"
     x:DataType="vm:SettingsViewModel"
@@ -63,14 +64,7 @@
                                         <TapGestureRecognizer Tapped="OnBudgetTapped" />
                                     </Grid.GestureRecognizers>
 
-                                    <Label
-                                        Grid.Column="0"
-                                        FontSize="16"
-                                        IsVisible="{Binding IsSelected}"
-                                        Text="✓"
-                                        TextColor="{AppThemeBinding Light={StaticResource Accent},
-                                                                    Dark={StaticResource AccentDark}}"
-                                        VerticalOptions="Center" />
+                                    <Image                                        Grid.Column="0"                                        HeightRequest="20"                                        IsVisible="{Binding IsSelected}"                                        ui:Icon.Name="check"                                        ui:Icon.Tone="Accent"                                        VerticalOptions="Center"                                        WidthRequest="20" />
 
                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
                                         <Label FontFamily="OpenSansSemibold" Text="{Binding Name}" />
@@ -116,14 +110,7 @@
                                         <TapGestureRecognizer Tapped="OnProbeSpacingTapped" />
                                     </Grid.GestureRecognizers>
 
-                                    <Label
-                                        Grid.Column="0"
-                                        FontSize="16"
-                                        IsVisible="{Binding IsSelected}"
-                                        Text="✓"
-                                        TextColor="{AppThemeBinding Light={StaticResource Accent},
-                                                                    Dark={StaticResource AccentDark}}"
-                                        VerticalOptions="Center" />
+                                    <Image                                        Grid.Column="0"                                        HeightRequest="20"                                        IsVisible="{Binding IsSelected}"                                        ui:Icon.Name="check"                                        ui:Icon.Tone="Accent"                                        VerticalOptions="Center"                                        WidthRequest="20" />
 
                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
                                         <Label FontFamily="OpenSansSemibold" Text="{Binding Name}" />
@@ -241,14 +228,7 @@
                                         <TapGestureRecognizer Tapped="OnRecognitionTapped" />
                                     </Grid.GestureRecognizers>
 
-                                    <Label
-                                        Grid.Column="0"
-                                        FontSize="16"
-                                        IsVisible="{Binding IsSelected}"
-                                        Text="✓"
-                                        TextColor="{AppThemeBinding Light={StaticResource Accent},
-                                                                    Dark={StaticResource AccentDark}}"
-                                        VerticalOptions="Center" />
+                                    <Image                                        Grid.Column="0"                                        HeightRequest="20"                                        IsVisible="{Binding IsSelected}"                                        ui:Icon.Name="check"                                        ui:Icon.Tone="Accent"                                        VerticalOptions="Center"                                        WidthRequest="20" />
 
                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
                                         <Label FontFamily="OpenSansSemibold" Text="{Binding Name}" />

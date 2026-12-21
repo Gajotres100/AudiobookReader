@@ -114,12 +114,16 @@ public partial class BookViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayGlyph))]
+    [NotifyPropertyChangedFor(nameof(PlayIcon))]
     public partial bool IsPlaying { get; set; }
 
     /// <summary>The one control that has to be readable at arm's length, so it carries a glyph, not a word.</summary>
     // U+FE0E asks for the text presentation. Without it iOS draws U+25B6 as a blue emoji tile
     // inside the brass button; Android happened not to, which is why it went unnoticed.
     public string PlayGlyph => IsPlaying ? "❚❚" : "▶︎";
+
+    /// <summary>The same control drawn as an icon; see <see cref="Controls.Icon"/>.</summary>
+    public string PlayIcon => IsPlaying ? "pause" : "play";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PositionText))]
@@ -150,7 +154,7 @@ public partial class BookViewModel(
     public bool HasSleepTimer => SleepText.Length > 0;
 
     /// <summary>Shows the time left once a timer is armed, so its state is visible without opening the menu.</summary>
-    public string SleepButtonText => HasSleepTimer ? $"⏱ {SleepText}" : Strings.Player_SleepAfter;
+    public string SleepButtonText => HasSleepTimer ? SleepText : Strings.Player_SleepAfter;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]

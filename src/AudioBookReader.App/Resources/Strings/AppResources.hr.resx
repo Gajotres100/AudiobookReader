@@ -898,6 +898,27 @@ Knjige možeš dodati i s Audiobookshelf servera (spremi ih u memoriju aplikacij
   <data name="Server_NoSeries" xml:space="preserve">
     <value>Bez serije</value>
   </data>
+  <data name="Server_Search" xml:space="preserve">
+    <value>Traži naslov, autora ili seriju</value>
+  </data>
+  <data name="Server_SearchFound" xml:space="preserve">
+    <value>Pronađeno {0} za „{1}”.</value>
+  </data>
+  <data name="Server_SearchNone" xml:space="preserve">
+    <value>Ništa za „{0}”.</value>
+  </data>
+  <data name="Library_ContinueHeading" xml:space="preserve">
+    <value>NASTAVI</value>
+  </data>
+  <data name="Library_Continue" xml:space="preserve">
+    <value>Nastavi</value>
+  </data>
+  <data name="Library_Listened" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="Library_AllBooks" xml:space="preserve">
+    <value>SVE KNJIGE</value>
+  </data>
   <data name="Chapter_Count" xml:space="preserve">
     <value>{0} poglavlja</value>
   </data>

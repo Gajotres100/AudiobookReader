@@ -197,6 +197,7 @@ public partial class ReaderViewModel(
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayLabel))]
+    [NotifyPropertyChangedFor(nameof(PlayIcon))]
     public partial bool IsPlaying { get; set; }
 
     [ObservableProperty]
@@ -213,6 +214,9 @@ public partial class ReaderViewModel(
     /// apart — came out as two different objects in two different styles.
     /// </summary>
     public string PlayLabel => IsPlaying ? "⏸︎" : "▶︎";
+
+    /// <summary>The transport icon, drawn rather than typed; see <see cref="Controls.Icon"/>.</summary>
+    public string PlayIcon => IsPlaying ? "pause" : "play";
 
     /// <summary>
     /// True while a chapter just jumped to is being measured and playback is deliberately waiting.
@@ -447,6 +451,35 @@ public partial class ReaderViewModel(
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DocumentLabel))]
     public partial string CurrentChapterTitle { get; set; } = "";
+
+    /// <summary>
+    /// The footer in two halves: the chapter, which may be long and gives way, and the page figures,
+    /// which never do. As one line a long title pushed "overall" onto a second row of its own.
+    /// </summary>
+    public string FooterChapter => SplitFooter().Chapter;
+
+    public string FooterPages => SplitFooter().Pages;
+
+    private (string Chapter, string Pages) SplitFooter()
+    {
+        var label = DocumentLabel;
+        var cut = label.IndexOf("   ·   ", StringComparison.Ordinal);
+
+        return cut < 0 || string.IsNullOrEmpty(CurrentChapterTitle) || !label.StartsWith(CurrentChapterTitle, StringComparison.Ordinal)
+            ? ("", label)
+            : (CurrentChapterTitle, label[(cut + 7)..]);
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+
+        if (e.PropertyName == nameof(DocumentLabel))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(FooterChapter)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(FooterPages)));
+        }
+    }
 
     public string DocumentLabel
     {
@@ -2149,6 +2182,7 @@ public partial class ReaderViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SpeakLabel))]
+    [NotifyPropertyChangedFor(nameof(SpeakIcon))]
     public partial bool IsSpeaking { get; set; }
 
     /// <summary>
@@ -2161,6 +2195,8 @@ public partial class ReaderViewModel(
     public bool CanSpeak => !HasAudio && !IsBusy;
 
     public string SpeakLabel => IsSpeaking ? "⏸︎" : "▶︎";
+
+    public string SpeakIcon => IsSpeaking ? "pause" : "play";
 
     private CancellationTokenSource? _speech;
 

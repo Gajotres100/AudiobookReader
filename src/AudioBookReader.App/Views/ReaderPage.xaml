@@ -3,10 +3,12 @@
     x:Class="AudioBookReader.App.Views.ReaderPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     xmlns:vm="clr-namespace:AudioBookReader.App.ViewModels"
     x:DataType="vm:ReaderViewModel"
     Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
     Title="{Binding Title}">
 
     <!--
@@ -33,7 +35,7 @@
                 Grid.Column="0"
                 Command="{Binding CloseCommand}"
                 Style="{StaticResource Icon}"
-                Text="✕" />
+                ui:Icon.Name="close" />
 
             <!--
                 The one filled control in the app, and the same object the player uses. Only a book
@@ -45,7 +47,8 @@
                 IsEnabled="{Binding CanPlay}"
                 IsVisible="{Binding HasAudio}"
                 Style="{StaticResource PlayInline}"
-                Text="{Binding PlayLabel}" />
+                ui:Icon.Name="{Binding PlayIcon}"
+                ui:Icon.Tone="Accent" />
 
             <!--
                 The same slot, and never both: a book with a narration plays it, and a book without
@@ -57,21 +60,27 @@
                 Command="{Binding ToggleSpeechCommand}"
                 IsVisible="{Binding CanSpeak}"
                 Style="{StaticResource PlayInline}"
-                Text="{Binding SpeakLabel}" />
+                ui:Icon.Name="{Binding SpeakIcon}"
+                ui:Icon.Tone="Accent" />
 
             <!--  Was a downward swipe; that gesture now belongs to scrolling the text.  -->
             <Button
                 Grid.Column="2"
                 Command="{Binding JumpToChapterCommand}"
+                HorizontalOptions="End"
                 IsEnabled="{Binding HasChapters}"
-                Style="{StaticResource IconWide}"
-                Text="{x:Static s:Strings.Reader_Chapters}" />
+                SemanticProperties.Description="{x:Static s:Strings.Reader_Chapters}"
+                Style="{StaticResource Icon}"
+                ToolTipProperties.Text="{x:Static s:Strings.Reader_Chapters}"
+                ui:Icon.Name="chapters" />
 
+            <!--  The page's look: paper, sepia, night and the rest; the chooser names them.  -->
             <Button
                 Grid.Column="3"
                 Command="{Binding ChooseThemeCommand}"
-                Style="{StaticResource IconWide}"
-                Text="{Binding ThemeName}" />
+                SemanticProperties.Description="{Binding ThemeName}"
+                Style="{StaticResource Icon}"
+                ui:Icon.Name="theme" />
 
             <!--
                 A television's only way to bookmark in the text: a phone holds a finger on the
@@ -82,7 +91,7 @@
                 Command="{Binding BookmarkHereCommand}"
                 IsVisible="{Binding IsTelevision}"
                 Style="{StaticResource Icon}"
-                Text="⚑" />
+                ui:Icon.Name="bookmark" />
 
             <!--  Only when there is a narration to leave the text for.  -->
             <Button
@@ -90,13 +99,13 @@
                 Command="{Binding OpenPlayerCommand}"
                 IsVisible="{Binding HasAudio}"
                 Style="{StaticResource Icon}"
-                Text="🎧" />
+                ui:Icon.Name="headphones" />
 
             <Button
                 Grid.Column="6"
                 Command="{Binding OpenDetailsCommand}"
                 Style="{StaticResource Icon}"
-                Text="☰" />
+                ui:Icon.Name="menu" />
         </Grid>
 
         <!--
@@ -181,15 +190,35 @@
                 Minimum="1"
                 Value="{Binding PageNumber, Mode=OneWay}" />
 
-            <Label
-                Padding="0,4"
-                HorizontalTextAlignment="Center"
-                Style="{StaticResource Muted}"
-                Text="{Binding DocumentLabel}">
-                <Label.GestureRecognizers>
+            <!--
+                The chapter on the left, giving way when it is long; the page figures on the right,
+                which never do. As one centred line a long title pushed half the figures onto a
+                second row.
+            -->
+            <Grid
+                Padding="6,6"
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="12">
+                <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding TogglePageSliderCommand}" />
-                </Label.GestureRecognizers>
-            </Label>
+                </Grid.GestureRecognizers>
+
+                <Label
+                    Grid.Column="0"
+                    FontSize="13"
+                    LineBreakMode="TailTruncation"
+                    MaxLines="1"
+                    Style="{StaticResource Muted}"
+                    Text="{Binding FooterChapter}" />
+
+                <Label
+                    Grid.Column="1"
+                    FontSize="13"
+                    HorizontalTextAlignment="End"
+                    MaxLines="1"
+                    Style="{StaticResource Muted}"
+                    Text="{Binding FooterPages}" />
+            </Grid>
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

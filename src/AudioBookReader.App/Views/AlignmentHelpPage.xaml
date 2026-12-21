@@ -3,6 +3,7 @@
     x:Class="AudioBookReader.App.Views.AlignmentHelpPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     Shell.NavBarIsVisible="False"
     Title="{x:Static s:Strings.Help_Title}">
@@ -24,7 +25,7 @@
                 Grid.Column="0"
                 Clicked="OnClose"
                 Style="{StaticResource Icon}"
-                Text="✕" />
+                ui:Icon.Name="close" />
 
             <Label
                 Grid.Column="1"

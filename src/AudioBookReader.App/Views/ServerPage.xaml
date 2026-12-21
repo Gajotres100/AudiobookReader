@@ -4,6 +4,7 @@
     x:Class="AudioBookReader.App.Views.ServerPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     xmlns:vm="clr-namespace:AudioBookReader.App.ViewModels"
     x:DataType="vm:ServerViewModel"
@@ -31,7 +32,7 @@
                 Grid.Column="0"
                 Command="{Binding CloseCommand}"
                 Style="{StaticResource Icon}"
-                Text="✕" />
+                ui:Icon.Name="close" />
 
             <!--
                 The address belongs here, under the name, not beside the library chooser.
@@ -64,7 +65,7 @@
                 Command="{Binding RefreshCommand}"
                 IsVisible="{Binding IsConnected}"
                 Style="{StaticResource Icon}"
-                Text="⟳" />
+                ui:Icon.Name="refresh" />
         </Grid>
 
         <!--
@@ -269,13 +270,27 @@
         </Border>
         </ScrollView>
 
-        <!--  Which library on the server, with the whole row to show its name in.  -->
-        <Picker
+        <!--
+            Which library on the server, with the whole row to show its name in, and under it the
+            search: every word typed narrows the shelves to books whose title, author or series has
+            it, accents or not.
+        -->
+        <VerticalStackLayout
             Grid.Row="2"
             IsVisible="{Binding IsConnected}"
-            ItemDisplayBinding="{Binding Name}"
-            ItemsSource="{Binding Libraries}"
-            SelectedItem="{Binding SelectedLibrary}" />
+            Spacing="4">
+            <Picker
+                ItemDisplayBinding="{Binding Name}"
+                ItemsSource="{Binding Libraries}"
+                SelectedItem="{Binding SelectedLibrary}" />
+            <Entry
+                ClearButtonVisibility="WhileEditing"
+                IsSpellCheckEnabled="False"
+                IsTextPredictionEnabled="False"
+                Placeholder="{x:Static s:Strings.Server_Search}"
+                ReturnType="Search"
+                Text="{Binding SearchText}" />
+        </VerticalStackLayout>
 
         <!--
             One shelf per row, and one kind of shelf.
@@ -352,12 +367,27 @@
                                             </Border>
 
                                             <!--  What the server has of it, over the corner of the cover.  -->
-                                            <Label
-                                                FontSize="11"
+                                            <Border
+                                                Background="#B3000000"
                                                 HorizontalOptions="End"
                                                 Margin="4"
-                                                Text="{Binding Media}"
-                                                VerticalOptions="Start" />
+                                                Padding="5,3"
+                                                StrokeShape="RoundRectangle 8"
+                                                StrokeThickness="0"
+                                                VerticalOptions="Start">
+                                                <HorizontalStackLayout Spacing="3">
+                                                    <Image
+                                                        HeightRequest="14"
+                                                        IsVisible="{Binding HasAudio}"
+                                                        Source="ic_headphones_dk.png"
+                                                        WidthRequest="14" />
+                                                    <Image
+                                                        HeightRequest="14"
+                                                        IsVisible="{Binding HasEbook}"
+                                                        Source="ic_book_dk.png"
+                                                        WidthRequest="14" />
+                                                </HorizontalStackLayout>
+                                            </Border>
 
                                             <Label
                                                 BackgroundColor="{AppThemeBinding Light={StaticResource Chrome},

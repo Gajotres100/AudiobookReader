@@ -4,10 +4,12 @@
     x:Class="AudioBookReader.App.Views.BookPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     xmlns:vm="clr-namespace:AudioBookReader.App.ViewModels"
     x:DataType="vm:BookViewModel"
     Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
     Title="{Binding Title}">
 
     <!--
@@ -24,14 +26,14 @@
                 Grid.Column="0"
                 Command="{Binding CloseCommand}"
                 Style="{StaticResource Icon}"
-                Text="✕" />
+                ui:Icon.Name="close" />
 
             <Button
                 Grid.Column="2"
                 Command="{Binding ChooseSleepCommand}"
                 IsVisible="{Binding HasAudio}"
                 Style="{StaticResource Icon}"
-                Text="⏱" />
+                ui:Icon.Name="timer" />
 
             <!--
                 Tap opens the list, hold saves the spot. A flag glyph rather than the emoji:
@@ -46,7 +48,7 @@
                 Pressed="OnBookmarkPressed"
                 Released="OnBookmarkReleased"
                 Style="{StaticResource Icon}"
-                Text="⚑" />
+                ui:Icon.Name="bookmark" />
 
             <!--  A number says more about speed than any gauge glyph could.  -->
             <Button
@@ -60,7 +62,7 @@
                 Grid.Column="5"
                 Command="{Binding OpenDetailsCommand}"
                 Style="{StaticResource Icon}"
-                Text="☰" />
+                ui:Icon.Name="menu" />
         </Grid>
 
         <!--
@@ -74,14 +76,24 @@
             long enough to need the h:mm:ss form, which is wide enough to reach the flag and speed
             buttons too.
         -->
-        <Label
+        <HorizontalStackLayout
             Grid.Row="0"
             HorizontalOptions="Center"
             IsVisible="{Binding HasSleepTimer}"
             Margin="0,48,0,0"
-            Style="{StaticResource Muted}"
-            Text="{Binding SleepButtonText}"
-            VerticalOptions="Start" />
+            Spacing="6"
+            VerticalOptions="Start">
+            <Image
+                HeightRequest="16"
+                Opacity="0.7"
+                ui:Icon.Name="timer"
+                VerticalOptions="Center"
+                WidthRequest="16" />
+            <Label
+                Style="{StaticResource Muted}"
+                Text="{Binding SleepButtonText}"
+                VerticalOptions="Center" />
+        </HorizontalStackLayout>
 
         <!--  Confirms a held flag actually saved something.  -->
         <Label
@@ -232,18 +244,30 @@
                 SizeChanged="OnTrackSizeChanged">
 
                 <BoxView
-                    BackgroundColor="{AppThemeBinding Light={StaticResource Line},
+                    Color="{AppThemeBinding Light={StaticResource Line},
                                                       Dark={StaticResource LineDark}}"
-                    HeightRequest="1"
+                    CornerRadius="2"
+                    HeightRequest="4"
                     VerticalOptions="Center" />
 
-                <BoxView
-                    BackgroundColor="{AppThemeBinding Light={StaticResource Accent},
-                                                      Dark={StaticResource AccentDark}}"
-                    HeightRequest="12"
-                    HorizontalOptions="Start"
-                    VerticalOptions="Center"
-                    WidthRequest="{Binding PlayedWidth}" />
+                <!--  The part heard, and a knob at its end to say it can be dragged.  -->
+                <HorizontalStackLayout HorizontalOptions="Start" VerticalOptions="Center">
+                    <BoxView
+                        Color="{AppThemeBinding Light={StaticResource Accent},
+                                                          Dark={StaticResource AccentDark}}"
+                        CornerRadius="2"
+                        HeightRequest="4"
+                        VerticalOptions="Center"
+                        WidthRequest="{Binding PlayedWidth}" />
+                    <BoxView
+                        Margin="-7,0,0,0"
+                        Color="{AppThemeBinding Light={StaticResource Accent},
+                                                          Dark={StaticResource AccentDark}}"
+                        CornerRadius="8"
+                        HeightRequest="16"
+                        VerticalOptions="Center"
+                        WidthRequest="16" />
+                </HorizontalStackLayout>
 
                 <Slider
                     x:Name="Scrubber"
@@ -273,17 +297,18 @@
             <Button
                 Command="{Binding BackCommand}"
                 Style="{StaticResource Skip}"
-                Text="↺10" />
+                ui:Icon.Name="back10" />
 
             <Button
                 Command="{Binding TogglePlayCommand}"
                 Style="{StaticResource Play}"
-                Text="{Binding PlayGlyph}" />
+                ui:Icon.Name="{Binding PlayIcon}"
+                ui:Icon.Tone="OnAccent" />
 
             <Button
                 Command="{Binding ForwardCommand}"
                 Style="{StaticResource Skip}"
-                Text="↻10" />
+                ui:Icon.Name="forward10" />
         </HorizontalStackLayout>
 
         <!--

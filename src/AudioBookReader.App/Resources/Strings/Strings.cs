@@ -624,6 +624,20 @@ public static class Strings
     public static string Server_RecentlyAdded => Get(nameof(Server_RecentlyAdded));
     /// <summary>Not in a series</summary>
     public static string Server_NoSeries => Get(nameof(Server_NoSeries));
+    /// <summary>Search title, author or series</summary>
+    public static string Server_Search => Get(nameof(Server_Search));
+    /// <summary>{0} found for "{1}".</summary>
+    public static string Server_SearchFound => Get(nameof(Server_SearchFound));
+    /// <summary>Nothing found for "{0}".</summary>
+    public static string Server_SearchNone => Get(nameof(Server_SearchNone));
+    /// <summary>CONTINUE — over the book at the top of the shelf.</summary>
+    public static string Library_ContinueHeading => Get(nameof(Library_ContinueHeading));
+    /// <summary>Resume</summary>
+    public static string Library_Continue => Get(nameof(Library_Continue));
+    /// <summary>{0}% listened</summary>
+    public static string Library_Listened => Get(nameof(Library_Listened));
+    /// <summary>All books</summary>
+    public static string Library_AllBooks => Get(nameof(Library_AllBooks));
     /// <summary>{0} chapters</summary>
     public static string Chapter_Count => Get(nameof(Chapter_Count));
     /// <summary>Button that ends a job that is running.</summary>

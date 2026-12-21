@@ -3,6 +3,7 @@
     x:Class="AudioBookReader.App.Views.LibraryPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:AudioBookReader.App.Controls"
     xmlns:s="clr-namespace:AudioBookReader.App.Resources.Strings"
     xmlns:vm="clr-namespace:AudioBookReader.App.ViewModels"
     x:DataType="vm:LibraryViewModel"
@@ -56,19 +57,19 @@
                 Grid.Column="2"
                 Command="{Binding ImportAudioCommand}"
                 Style="{StaticResource Icon}"
-                Text="🎧" />
+                ui:Icon.Name="headphones" />
 
             <Button
                 Grid.Column="3"
                 Command="{Binding ImportEbookCommand}"
                 Style="{StaticResource Icon}"
-                Text="📖" />
+                ui:Icon.Name="book" />
 
             <Button
                 Grid.Column="4"
                 Command="{Binding OpenServerCommand}"
                 Style="{StaticResource Icon}"
-                Text="☁" />
+                ui:Icon.Name="cloud" />
 
             <!--
                 Not a real purchase — the app is free and always will be. This exists because a $
@@ -79,7 +80,7 @@
                 Grid.Column="5"
                 Command="{Binding PremiumCommand}"
                 Style="{StaticResource Icon}"
-                Text="$" />
+                ui:Icon.Name="crown" />
         </Grid>
 
         <!--  Importing a whole audiobook takes time; without a number it reads as a hang.  -->
@@ -142,8 +143,122 @@
             x:Name="BookList"
             Grid.Row="3"
             ItemSizingStrategy="MeasureFirstItem"
-            ItemsSource="{Binding Books}"
+            ItemsSource="{Binding Others}"
             SelectionMode="None">
+
+            <!--
+                The book read last, on a card of its own above the rest: a cover large enough to
+                recognise across a room, how far it has got, and one button to carry on. Part of the
+                list rather than above it, so it scrolls away with the shelf instead of eating a
+                third of a small screen.
+            -->
+            <CollectionView.Header>
+                <VerticalStackLayout x:DataType="vm:LibraryViewModel" Padding="16,4,16,0">
+                    <Border
+                        IsVisible="{Binding HasCurrent}"
+                        Padding="16"
+                        Style="{StaticResource Card}">
+                        <Grid
+                            BindingContext="{Binding Current}"
+                            ColumnDefinitions="112,*"
+                            ColumnSpacing="16"
+                            x:DataType="vm:BookCard">
+
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Path=BindingContext.OpenCommand, Source={x:Reference BookList}}"
+                                    CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+
+                            <Border
+                                Grid.Column="0"
+                                HeightRequest="164"
+                                StrokeShape="RoundRectangle 10"
+                                StrokeThickness="0"
+                                VerticalOptions="Start"
+                                WidthRequest="112">
+                                <Border.Shadow>
+                                    <Shadow Brush="Black" Opacity="0.45" Radius="14" Offset="0,6" />
+                                </Border.Shadow>
+                                <Grid>
+                                    <Image Source="{Binding CoverPath}" Style="{StaticResource Cover}" />
+                                    <Grid BackgroundColor="#80000000" IsVisible="{Binding IsOpening}">
+                                        <ActivityIndicator
+                                            HeightRequest="32"
+                                            HorizontalOptions="Center"
+                                            IsRunning="{Binding IsOpening}"
+                                            VerticalOptions="Center"
+                                            WidthRequest="32"
+                                            Color="White" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="4">
+                                <Label
+                                    Grid.Row="0"
+                                    FontFamily="OpenSansSemibold"
+                                    FontSize="11"
+                                    CharacterSpacing="1.5"
+                                    Text="{x:Static s:Strings.Library_ContinueHeading}"
+                                    TextColor="{AppThemeBinding Light={StaticResource Accent},
+                                                                Dark={StaticResource AccentDark}}" />
+                                <Label
+                                    Grid.Row="1"
+                                    FontFamily="OpenSansSemibold"
+                                    FontSize="19"
+                                    LineBreakMode="TailTruncation"
+                                    MaxLines="2"
+                                    Text="{Binding Title}" />
+                                <Label
+                                    Grid.Row="2"
+                                    LineBreakMode="TailTruncation"
+                                    Style="{StaticResource Muted}"
+                                    Text="{Binding Author}" />
+
+                                <Grid
+                                    Grid.Row="4"
+                                    ColumnDefinitions="*,Auto"
+                                    ColumnSpacing="10">
+                                    <ProgressBar
+                                        Grid.Column="0"
+                                        HeightRequest="4"
+                                        IsVisible="{Binding HasProgress}"
+                                        Progress="{Binding Progress}"
+                                        VerticalOptions="Center" />
+                                    <Label
+                                        Grid.Column="1"
+                                        FontSize="12"
+                                        Style="{StaticResource Muted}"
+                                        Text="{Binding ProgressText}"
+                                        VerticalOptions="Center" />
+                                </Grid>
+                                <Button
+                                    Grid.Row="5"
+                                    Margin="0,10,0,0"
+                                    Command="{Binding Path=BindingContext.OpenCommand, Source={x:Reference BookList}}"
+                                    CommandParameter="{Binding .}"
+                                    ContentLayout="Left,8"
+                                    HorizontalOptions="Start"
+                                    Padding="18,8"
+                                    Style="{StaticResource Primary}"
+                                    Text="{x:Static s:Strings.Library_Continue}"
+                                    ui:Icon.Name="play"
+                                    ui:Icon.Tone="OnAccent" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Label
+                        IsVisible="{Binding HasOthersHeading}"
+                        Margin="4,22,0,2"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="11"
+                        CharacterSpacing="1.5"
+                        Style="{StaticResource Muted}"
+                        Text="{x:Static s:Strings.Library_AllBooks}" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
 
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:BookCard">
@@ -234,12 +349,23 @@
                                     Progress="{Binding Progress}" />
                             </VerticalStackLayout>
 
-                            <Label
+                            <HorizontalStackLayout
                                 Grid.Column="2"
-                                FontSize="15"
                                 IsVisible="{Binding ShowsMediaBadge}"
-                                Text="{Binding MediaBadge}"
-                                VerticalOptions="Center" />
+                                Opacity="0.75"
+                                Spacing="6"
+                                VerticalOptions="Center">
+                                <Image
+                                    HeightRequest="20"
+                                    IsVisible="{Binding HasAudioIcon}"
+                                    ui:Icon.Name="{Binding AudioIcon}"
+                                    WidthRequest="20" />
+                                <Image
+                                    HeightRequest="20"
+                                    IsVisible="{Binding ShowsBookIcon}"
+                                    ui:Icon.Name="book"
+                                    WidthRequest="20" />
+                            </HorizontalStackLayout>
 
                             <!--  An EPUB 3 read-along: the same mark as the button that brought it in.  -->
                             <Image

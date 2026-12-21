@@ -35,7 +35,8 @@ public sealed class ReceiveAlignmentPage : ContentPage
             Text = code is null ? Strings.Share_QrNoNetwork : Strings.Share_QrWaiting,
         };
 
-        var close = new Button { Text = "✕", Style = Style("Icon") };
+        var close = new Button { Style = Style("Icon") };
+        Controls.Icon.SetName(close, "close");
         close.Clicked += async (_, _) => await CloseAsync();
 
         var layout = new VerticalStackLayout

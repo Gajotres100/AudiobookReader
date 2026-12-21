@@ -108,6 +108,9 @@
 
 		<MauiImage Include="Resources\Images\*" />
 		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
+		<!--  Toolbar icons are 24 units; the player's own transport is drawn larger.  -->
+		<MauiImage Update="Resources\Images\ic_play_acc*.svg;Resources\Images\ic_pause_acc*.svg" BaseSize="34,34" />
+		<MauiImage Update="Resources\Images\ic_back10*.svg;Resources\Images\ic_forward10*.svg" BaseSize="32,32" />
 
 		<MauiFont Include="Resources\Fonts\*" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />

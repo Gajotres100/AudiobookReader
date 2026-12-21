@@ -52,6 +52,15 @@ public partial class BookCard(Book book, ReadingState? state) : ObservableObject
 
     public bool ShowsMediaBadge => !IsReadAlong;
 
+    /// <summary>The same badge as icons: headphones, or a cloud for audio on the server, and a book.</summary>
+    public string? AudioIcon { get; } = !book.HasAudio || book.IsReadAlong
+        ? null
+        : StreamedAudio.Is(book.AudioPath) ? "cloud" : "headphones";
+
+    public bool HasAudioIcon => AudioIcon is not null;
+
+    public bool ShowsBookIcon { get; } = book.HasText && !book.IsReadAlong;
+
     /// <summary>Whether the audio stays on the server.</summary>
     public bool IsStreamed { get; } = StreamedAudio.Is(book.AudioPath);
 
@@ -80,6 +89,14 @@ public partial class BookCard(Book book, ReadingState? state) : ObservableObject
             : 0;
 
     public bool HasProgress => Progress > 0.001;
+
+    /// <summary>How far, in words, for the card at the top of the shelf; the length when not started.</summary>
+    public string ProgressText => HasProgress
+        ? string.Format(Strings.Library_Listened, (int)Math.Round(Progress * 100))
+        : Subtitle;
+
+    /// <summary>Opened before, which is what earns a book the card at the top.</summary>
+    public bool WasOpened { get; } = book.LastOpenedUtc is not null;
 
     private static string Describe(Book book)
     {
@@ -180,6 +197,23 @@ public partial class LibraryViewModel : ObservableObject
 
     public ObservableCollection<BookCard> Books { get; } = [];
 
+    /// <summary>
+    /// The book read last, given the top of the screen to itself: a large cover and one button to
+    /// carry on. Most visits to the shelf are to resume, and a row like every other row made that
+    /// the same small target as a book not touched in a year.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCurrent))]
+    [NotifyPropertyChangedFor(nameof(HasOthersHeading))]
+    public partial BookCard? Current { get; set; }
+
+    public bool HasCurrent => Current is not null;
+
+    /// <summary>Every other book, as rows under the card.</summary>
+    public ObservableCollection<BookCard> Others { get; } = [];
+
+    public bool HasOthersHeading => Current is not null && Others.Count > 0;
+
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
 
@@ -211,6 +245,15 @@ public partial class LibraryViewModel : ObservableObject
         foreach (var book in books)
             Books.Add(new BookCard(book, await _database.GetReadingStateAsync(book.Id)));
 
+        // The list comes newest-opened first, so the card is simply the first book — when it has
+        // been opened at all; a shelf of fresh imports has nothing to resume.
+        Current = Books.FirstOrDefault() is { WasOpened: true } first ? first : null;
+
+        Others.Clear();
+        foreach (var card in Books)
+            if (card != Current) Others.Add(card);
+
+        OnPropertyChanged(nameof(HasOthersHeading));
         OnPropertyChanged(nameof(IsEmpty));
 
         PrepareMostLikely(books);

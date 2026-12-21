@@ -951,6 +951,27 @@ You can also add books from an Audiobookshelf server (saving them to app storage
   <data name="Server_NoSeries" xml:space="preserve">
     <value>Not in a series</value>
   </data>
+  <data name="Server_Search" xml:space="preserve">
+    <value>Search title, author or series</value>
+  </data>
+  <data name="Server_SearchFound" xml:space="preserve">
+    <value>{0} found for “{1}”.</value>
+  </data>
+  <data name="Server_SearchNone" xml:space="preserve">
+    <value>Nothing found for “{0}”.</value>
+  </data>
+  <data name="Library_ContinueHeading" xml:space="preserve">
+    <value>CONTINUE</value>
+  </data>
+  <data name="Library_Continue" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Library_Listened" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="Library_AllBooks" xml:space="preserve">
+    <value>ALL BOOKS</value>
+  </data>
   <data name="Chapter_Count" xml:space="preserve">
     <value>{0} chapters</value>
   </data>
